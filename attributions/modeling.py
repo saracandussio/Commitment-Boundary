@@ -72,10 +72,20 @@ def detect_model_config(lm) -> ModelConfig:
         return _gpt_oss_config(lm, hf_config)
     if model_type == "gemma4":
         return _gemma4_config(lm, hf_config)
+    if model_type == "phi3":
+        return _phi3_config(lm, hf_config)
     raise ValueError(
         f"Unsupported model_type={model_type!r}. "
-        "Supported: gpt2, llama, mistral, qwen3, gpt_oss, gemma4."
+        "Supported: gpt2, llama, mistral, qwen3, gpt_oss, gemma4, phi3."
     )
+
+
+def _phi3_config(lm, cfg: Any) -> ModelConfig:
+    """Phi-3 / Phi-4: Llama layout (model.model.layers) with a fused qkv_proj instead of v_proj."""
+    config = _llama_config(lm, cfg)
+    config.get_v_proj = None
+    config.get_fused_qkv = lambda model, layer: model.model.layers[layer].self_attn.qkv_proj
+    return config
 
 
 def _gpt2_config(lm, cfg: Any) -> ModelConfig:
